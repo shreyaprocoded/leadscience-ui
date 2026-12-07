@@ -3,6 +3,7 @@ import { buildBuyers, buildCampaigns, buildCaps, buildLabels, finalizeBuyerData 
 import { buildChannels, buildMappings, buildPublishers } from './publishers'
 import { buildPingTrees } from './pingTrees'
 import { buildLeads } from './leads'
+import { buildEngines, EMPTY_ENGINES } from './engines'
 import { buildAccessUsers, buildIntegrations, buildSecurityEvents } from './misc'
 import { modules, roles, shortcuts, tours } from './static'
 
@@ -39,6 +40,7 @@ function buildPopulated(): Fixtures {
     securityEvents: buildSecurityEvents(accessUsers, leads),
     redirectOpens: [],
     rejectReasons: [], responseTimes: [], postErrors: [],
+    engines: buildEngines(leads, buyers),
     roles, modules, tours, shortcuts, me,
   }
 }
@@ -53,6 +55,7 @@ export const empty: Fixtures = {
   integrationCalls: [],
   accessUsers: [populated.me],
   securityEvents: [], redirectOpens: [], rejectReasons: [], responseTimes: [], postErrors: [],
+  engines: EMPTY_ENGINES,
   roles, modules, tours, shortcuts, me: populated.me,
 }
 

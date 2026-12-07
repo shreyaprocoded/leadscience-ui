@@ -6,6 +6,7 @@ import { PausesProvider } from './providers/PausesProvider'
 import { ThemeProvider } from './providers/ThemeProvider'
 import { ToastProvider } from './providers/ToastProvider'
 import { appRoutes } from './routes'
+import { EnginesStateProvider } from '../engines/EnginesState'
 
 /** Provider stack shared by the app and the smoke test. */
 export function AppProviders({ children, initialMode }: { children: ReactNode; initialMode?: DemoMode }) {
@@ -13,7 +14,9 @@ export function AppProviders({ children, initialMode }: { children: ReactNode; i
     <ThemeProvider>
       <ToastProvider>
         <DemoDataProvider initialMode={initialMode}>
-          <PausesProvider>{children}</PausesProvider>
+          <PausesProvider>
+            <EnginesStateProvider>{children}</EnginesStateProvider>
+          </PausesProvider>
         </DemoDataProvider>
       </ToastProvider>
     </ThemeProvider>

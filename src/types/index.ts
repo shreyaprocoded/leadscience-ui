@@ -293,6 +293,8 @@ export interface PostErrorRow { id: string; at: IsoUtc; buyerId: BuyerId; campai
 export interface Tour { id: string; name: string; summary: string }
 export interface Shortcut { keys: string; description: string }
 
+import type { EnginesFixtures } from './engines'
+
 export interface Fixtures {
   buyers: Buyer[]
   campaigns: Campaign[]
@@ -318,6 +320,8 @@ export interface Fixtures {
   rejectReasons: RejectReasonRow[]
   responseTimes: ResponseTimeRow[]
   postErrors: PostErrorRow[]
+  /** Engines section (example data). */
+  engines: EnginesFixtures
   // static config (kept in empty mode)
   roles: Role[]
   modules: AccessModule[]

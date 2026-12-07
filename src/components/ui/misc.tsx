@@ -53,15 +53,16 @@ export function Skeleton({ rows = 5, variant = 'table', className }: { rows?: nu
 }
 
 /** value 0-100; tone auto: <70 success, 70-90 warn, >=90 danger. */
-export function ProgressBar({ value, className }: { value: number; className?: string }) {
+/** 0-100. Default tones warn as usage fills (cap usage). `neutral` keeps one colour (scores, progress). */
+export function ProgressBar({ value, className, neutral, hideLabel, barClassName }: { value: number; className?: string; neutral?: boolean; hideLabel?: boolean; barClassName?: string }) {
   const v = Math.max(0, Math.min(100, value))
-  const tone = v >= 90 ? 'bg-danger-fg' : v >= 70 ? 'bg-warn-fg' : 'bg-primary'
+  const tone = neutral ? 'bg-primary' : v >= 90 ? 'bg-danger-fg' : v >= 70 ? 'bg-warn-fg' : 'bg-primary'
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <div role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-2">
+      <div role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} className={cn('h-1.5 w-20 overflow-hidden rounded-full bg-surface-2', barClassName)}>
         <div className={cn('h-full rounded-full', tone)} style={{ width: `${v}%` }} />
       </div>
-      <span className="num w-9 text-right text-xs text-muted">{Math.round(v)}%</span>
+      {!hideLabel && <span className="num w-9 text-right text-xs text-muted">{Math.round(v)}%</span>}
     </div>
   )
 }
