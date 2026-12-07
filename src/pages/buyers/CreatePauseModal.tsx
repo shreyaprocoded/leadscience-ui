@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Checkbox, Field, Input, Modal, Select } from '../../components'
 import { useFixtures } from '../../hooks/useFixtures'
-import { formatISTTime, istDay, istDayStartMs, NOW_MS, toIso } from '../../lib/time'
+import { NOW_MS, parseLocalInput, toIso, toLocalInputValue } from '../../lib/time'
 import type { MassPause, MassPauseScope } from '../../types'
 
 export const PAUSE_SCOPES: MassPauseScope[] = ['Buyer', 'Campaign', 'Publisher']
-export const IST_NOTE = 'All times are in India time (IST).'
+export const IST_NOTE = 'All times are in your local time.'
 
 /** Target id to display name, for every scope. */
 export function useTargetNames(): (scope: MassPauseScope, id: string) => string {
@@ -16,14 +16,8 @@ export function useTargetNames(): (scope: MassPauseScope, id: string) => string 
   }
 }
 
-/** `YYYY-MM-DDTHH:mm` in IST for an instant. */
-const toLocalInput = (ms: number) => `${istDay(ms)}T${formatISTTime(ms).slice(0, 5)}`
-/** Parse a `datetime-local` value as IST wall time. */
-function parseIstInput(v: string): number | undefined {
-  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(v)
-  if (!m) return undefined
-  return istDayStartMs(m[1]!) + Number(m[2]) * 3_600_000 + Number(m[3]) * 60_000
-}
+const toLocalInput = toLocalInputValue
+const parseIstInput = parseLocalInput
 
 export function pauseState(startMs: number, endMs: number): MassPause['state'] {
   if (endMs <= NOW_MS) return 'Ended'
@@ -118,8 +112,8 @@ export function CreatePauseModal({ open, onClose, onCreate, defaultScope = '', d
           </div>
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Input type="datetime-local" label="Starts (IST) *" value={d.start} error={errors.start} onChange={(e) => setD({ ...d, start: e.target.value })} />
-          <Input type="datetime-local" label="Ends (IST) *" value={d.end} error={errors.end} onChange={(e) => setD({ ...d, end: e.target.value })} />
+          <Input type="datetime-local" label="Starts (local time) *" value={d.start} error={errors.start} onChange={(e) => setD({ ...d, start: e.target.value })} />
+          <Input type="datetime-local" label="Ends (local time) *" value={d.end} error={errors.end} onChange={(e) => setD({ ...d, end: e.target.value })} />
         </div>
         <Input label="Reason *" value={d.reason} error={errors.reason} placeholder="for example Buyer billing review" onChange={(e) => setD({ ...d, reason: e.target.value })} />
       </form>

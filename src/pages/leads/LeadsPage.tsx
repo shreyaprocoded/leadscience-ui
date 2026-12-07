@@ -7,8 +7,8 @@ import {
 import { useColumnVisibility } from '../../hooks/useColumnVisibility'
 import { useFixtures } from '../../hooks/useFixtures'
 import { buildLookups, type Lookups } from '../../lib/aggregate'
-import { DASH, int, money } from '../../lib/format'
-import { formatIST, inRange, rangeForPreset, type DateRange } from '../../lib/time'
+import { EM_DASH as DASH, int, money } from '../../lib/format'
+import { formatET, inRangeIn, rangeForPresetIn, type DateRange } from '../../lib/time'
 import { VERTICALS, type Lead, type LeadStatus } from '../../types'
 
 const STATUSES: LeadStatus[] = ['Sold', 'Filtered', 'Rejected', 'Error']
@@ -21,7 +21,7 @@ function leadColumns(lk: Lookups): Column<Lead>[] {
       id: 'id', header: 'Lead ID', csv: (l) => l.id,
       cell: (l) => <Link to={`/leads/${l.id}`} onClick={(e) => e.stopPropagation()} className="font-mono text-xs text-primary hover:underline">{l.id}</Link>,
     },
-    { id: 'received', header: 'Received (IST)', sortable: true, cell: (l) => formatIST(l.receivedAt), csv: (l) => formatIST(l.receivedAt), sortValue: (l) => Date.parse(l.receivedAt) },
+    { id: 'received', header: 'Received (ET)', sortable: true, cell: (l) => formatET(l.receivedAt), csv: (l) => formatET(l.receivedAt), sortValue: (l) => Date.parse(l.receivedAt) },
     { id: 'vertical', header: 'Vertical', hideable: true, cell: (l) => l.vertical, csv: (l) => l.vertical },
     { id: 'publisher', header: 'Publisher', hideable: true, cell: (l) => lk.publishers.get(l.publisherId)?.name ?? l.publisherId, csv: (l) => lk.publishers.get(l.publisherId)?.name ?? l.publisherId },
     { id: 'channel', header: 'Channel', hideable: true, cell: (l) => lk.channels.get(l.channelId)?.name ?? l.channelId, csv: (l) => lk.channels.get(l.channelId)?.name ?? l.channelId },
@@ -38,7 +38,7 @@ export function LeadsPage() {
   const navigate = useNavigate()
   const lk = useMemo(() => buildLookups(fixtures), [fixtures])
   const columns = useMemo(() => leadColumns(lk), [lk])
-  const [range, setRange] = useState<DateRange>(() => rangeForPreset('Last 30 Days'))
+  const [range, setRange] = useState<DateRange>(() => rangeForPresetIn('ET', 'Last 30 Days'))
   const [filters, setFilters] = useState<FilterValues>({})
   const [hidden, setHidden] = useColumnVisibility()
 
@@ -55,7 +55,7 @@ export function LeadsPage() {
   const rows = useMemo(() => {
     const f = filters
     return fixtures.leads.filter((l) =>
-      inRange(Date.parse(l.receivedAt), range) &&
+      inRangeIn(Date.parse(l.receivedAt), range, 'ET') &&
       (f.includeTest === 'true' || !l.isTest) &&
       (!f.vertical || l.vertical === f.vertical) &&
       (!f.publisher || l.publisherId === f.publisher) &&
@@ -67,10 +67,10 @@ export function LeadsPage() {
   }, [fixtures.leads, filters, range])
 
   return (
-    <PageShell>
+    <PageShell description="Days and times are US Eastern (ET), both dates included, at most 93 days.">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-end gap-2">
-          <DateRangePicker value={range} onChange={setRange} />
+          <DateRangePicker zone="ET" value={range} onChange={setRange} />
           <FiltersBar fields={fields} value={filters} onApply={setFilters} onClear={() => setFilters({})} />
           <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
         </div>

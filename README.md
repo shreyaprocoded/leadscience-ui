@@ -12,13 +12,9 @@ npm run build                   # tsc -b && vite build
 npm test                        # vitest: fixtures, route smoke test, static guards
 ```
 
-## Demo data switch (populated / empty)
+## Empty mode
 
-Every page renders in both states. Flip **Demo data: Populated / Empty** in the account menu (bottom of the sidebar), the header help cluster, or **My account**. The choice is stored in `localStorage` (`ls-demo-data`) and re-renders in place. Theme (Light / Dark / System) is stored in `ls-theme`; sidebar state in `ls-nav`.
-
-Empty mode keeps configuration, not data: the signed-in user, the four roles and module list, tours, shortcuts, and the two integration cards.
-
-Fixtures are deterministic (seeded PRNG, fixed anchor time `7 Dec 2026 16:40 IST`), so the same numbers appear on every load. Populated mode has 64 leads (6 today, 24 in 7 days, 64 in 30 days) so the Dashboard numbers visibly change with range, vertical and the test-lead toggle.
+There is no visible switch (production has none). The default is production as observed on 7 Dec 2026. Open any page with `?demo=empty` (for example `/dashboard?demo=empty`) to see every page with no data; the mode lasts until a reload without the query. Theme (Light / Dark / System) is stored in `ls-theme`; sidebar state in `ls-nav`.
 
 ## Pages
 
@@ -57,24 +53,17 @@ scripts/        setup.ts, fixtures.test.ts, smoke.test.tsx
 docs/ plans/    Brief, reference screenshots, implementation plan
 ```
 
-Rules enforced by the smoke test: pages get data only through `useFixtures()`; no `fetch`, `XMLHttpRequest`, `WebSocket` or `sendBeacon` anywhere in `src`; no ambient-timezone APIs; no env reads beyond `MODE` / `BASE_URL`.
+Rules enforced by the smoke test: pages get data only through `useFixtures()`; no `fetch`, `XMLHttpRequest`, `WebSocket` or `sendBeacon` anywhere in `src`; zone APIs only inside `src/lib/time.ts`; no env reads beyond `MODE` / `BASE_URL`.
 
-## Fixed vs. production
+## Differences from production
 
-The review of production (`docs/reference/ui-review-2026-12-07.md`) found eight issues. How this mock addresses each:
+Existing pages reproduce production as observed, including its quirks (`docs/reference/ui-review-2026-12-07.md`): the Access 403 banner, the slow Security log with the bare `Lead Science` tab title and 701 events, `—` for Campaign and Sold to on Sold leads, mixed time zones (Leads and Redirect log in ET, Mass pause in local time, the rest IST), H1s that differ from sidebar labels (PL / DNPL, Pingtree, Publisher analytics, Client analytics, Lead details, Channel Label, Redirect log), raw channel data and ping tree id gaps, QA / PLACEHOLDER names, and the filter buttons `Filters · 2 hidden`, `Filters · 7 hidden`, `Filters 2`.
 
-| # | Production issue | In this mock | Guard |
-|---|---|---|---|
-| 1 | Access returns 403 for an Admin | Working access manager: Users, Roles with a rights matrix, Access history | Smoke test asserts no 403 banner on `/access`, both modes. The old banner is still viewable at `/access?denied=1` |
-| 2 | Security log takes 12+ seconds, tab title is bare "Lead Science" | Local fixtures, a 300 ms skeleton, filters visible at once, title `Security log · Lead Science` from first paint | Smoke test checks every tab title |
-| 3 | Sold leads show "-" for Campaign and Sold to | `Lead` is a discriminated union: Sold leads must carry campaign, buyer, price and payout | Compile-time, plus a fixture test and a render test |
-| 4 | Mixed time zones (ET, local, IST) | IST everywhere through one `formatIST()`; every time column ends "(IST)"; Mass pause and Redirect Log say IST | Smoke test greps `src` for ambient-timezone APIs |
-| 5 | Page titles differ from sidebar labels | One `label` per route in `routeMeta.ts` drives sidebar, H1, palette and tab title | Smoke test: H1 equals sidebar label on every route |
-| 6 | Inconsistent method casing, `http://` URLs, ping tree ids that skip numbers | Marketing method is a union, URLs are typed `https://${string}`, ping tree ids are 1..22 | Types plus a fixture test |
-| 7 | "QA - Mock Buyer" and "PLACEHOLDER" names | Plausible fake names, `example.com` addresses | Fixture test fails on `QA`, `PLACEHOLDER`, `Mock` |
-| 8 | Filters button reads "2 hidden", "7 hidden", or just "2" | One `FiltersBar` ("Filters" plus a badge only when filters are active) and one `ColumnsMenu` ("Columns (n hidden)") | Single implementation, no per-page buttons |
-
-Deliberate differences from production data: 64 leads instead of 11 (so ranges differ), 4 PL/DNPL lists, 5 exit offers and 3 pauses (so those pages have content), 120 security events instead of 701, and `shreya@example.com` instead of a real address. Empty mode shows the production-like state.
+The only intended differences:
+- **The Engines section** (sidebar between Distribution and Reports): Overview, Lead Acquisition, Lead Intelligence, Matching & Ranking, RedirectMax, Offer Feedback. All UI only, with mock data. RMX strategy rules and all model metrics are **example data**, marked as such in the UI.
+- **Cross-links** into Engines from Redirect log, Lead detail, Exit Offers, Buyers, Publishers and Channels (small buttons in the page header).
+- The signed-in user is `shreya@example.com` instead of a real address.
+- The Security log loads for 3 s instead of production's 12+ s (a shortened stand-in, not a performance claim).
 
 ## Notes
 

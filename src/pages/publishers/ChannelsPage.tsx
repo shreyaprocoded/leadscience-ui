@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import {
-  Button, ColumnsMenu, countActive, DataTable, FiltersBar, FormModal, PageShell, StatusPill,
+  Button, ColumnsMenu, countActive, DataTable, FiltersBar, FormModal, LinkButton, PageShell, StatusPill,
   type Column, type FilterField,type FormField, type FormValues,
 } from '../../components'
 import { useToast } from '../../app/providers/ToastProvider'
@@ -9,10 +9,7 @@ import { useColumnVisibility } from '../../hooks/useColumnVisibility'
 import { useFixtures, useLocalList } from '../../hooks/useFixtures'
 import { useQueryFilters } from '../../hooks/useQueryFilters'
 import { DASH, int } from '../../lib/format'
-import { MARKETING_METHODS, type Channel, type ChannelId, type HttpsUrl, type LabelId, type MarketingMethod, type PublisherId } from '../../types'
-
-/** Any typed URL becomes `https://...`; the scheme is never kept as http. */
-const toHttps = (raw: string): HttpsUrl => `https://${raw.trim().replace(/^[a-z]+:\/\//i, '')}`
+import { type Channel, type ChannelId, type LabelId, type MarketingMethod, type PublisherId } from '../../types'
 
 export function ChannelsPage() {
   const f = useFixtures()
@@ -38,9 +35,12 @@ export function ChannelsPage() {
     [items, filters],
   )
 
+  // Production lists the raw distinct stored values, so `Email` and `email` are separate options.
+  const methods = [...new Set(items.map((c) => c.marketingMethod))]
+
   const filterFields: FilterField[] = [
     { id: 'publisher', label: 'Publisher', type: 'select', options: f.publishers.map((p) => ({ value: p.id, label: p.name })) },
-    { id: 'method', label: 'Method', type: 'select', options: [...MARKETING_METHODS] },
+    { id: 'method', label: 'Method', type: 'select', options: methods },
     { id: 'status', label: 'Status', type: 'select', options: ['Active', 'Paused'] },
     { id: 'label', label: 'Label', type: 'select', options: labels.map((l) => ({ value: l.id, label: l.name })) },
   ]
@@ -57,8 +57,8 @@ export function ChannelsPage() {
   const formFields: FormField[] = [
     { id: 'name', label: 'Name', type: 'text', required: true },
     { id: 'publisher', label: 'Publisher', type: 'select', required: true, options: f.publishers.map((p) => ({ value: p.id, label: p.name })) },
-    { id: 'method', label: 'Marketing method', type: 'select', required: true, options: [...MARKETING_METHODS] },
-    { id: 'url', label: 'URL', type: 'text', required: true, placeholder: 'https://offers.example.com/loans', hint: 'Saved as https://.' },
+    { id: 'method', label: 'Marketing method', type: 'select', required: true, options: methods },
+    { id: 'url', label: 'URL', type: 'text', required: true, placeholder: 'https://offers.example.com/loans' },
     { id: 'labels', label: 'Labels', type: 'multiselect', options: labels.map((l) => ({ value: l.id, label: l.name })) },
   ]
 
@@ -68,7 +68,7 @@ export function ChannelsPage() {
       name: String(v.name).trim(),
       publisherId: String(v.publisher) as PublisherId,
       marketingMethod: String(v.method) as MarketingMethod,
-      url: toHttps(String(v.url)),
+      url: String(v.url).trim(),
       labelIds: (v.labels ?? []) as LabelId[],
       status: 'Active',
     }
@@ -77,9 +77,16 @@ export function ChannelsPage() {
   }
 
   return (
-    <PageShell actions={<Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>Add channel</Button>}>
+    <PageShell
+      actions={
+        <>
+          <LinkButton to="/engines/acquisition">Lead acquisition</LinkButton>
+          <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>Add channel</Button>
+        </>
+      }
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <FiltersBar fields={filterFields} value={filters} onApply={setFilters} onClear={() => setFilters({})} />
+        <FiltersBar fields={filterFields} value={filters} onApply={setFilters} onClear={() => setFilters({})} buttonLabel="Filters 2" />
         <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
         <span className="num ml-auto text-xs text-muted">{int(rows.length)} channels</span>
       </div>

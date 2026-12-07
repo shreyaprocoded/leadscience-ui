@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import {
   Button, ColumnsMenu, ConfirmModal, countActive, DataTable, FiltersBar, FormModal, PageShell, ProgressBar, RowMenu, StatusPill,
-  type Column, type FilterField,type FormField, type FormValues,
+  type Column, type FilterField,type FormField, type FormValues, LinkButton,
 } from '../../components'
 import { useToast } from '../../app/providers/ToastProvider'
 import { useColumnVisibility } from '../../hooks/useColumnVisibility'
@@ -107,9 +107,9 @@ export function BuyersPage() {
     editing && editing !== 'new' ? { name: editing.name, verticals: editing.vertical, email: editing.contactEmail, labels: editing.labelIds } : undefined
 
   return (
-    <PageShell actions={<Button variant="primary" icon={Plus} onClick={() => setEditing('new')}>Add buyer</Button>}>
+    <PageShell actions={<><LinkButton to="/engines/offer-feedback">Offer feedback</LinkButton><LinkButton to="/engines/buyer-matching">Matching & ranking</LinkButton><Button variant="primary" icon={Plus} onClick={() => setEditing('new')}>Add buyer</Button></>}>
       <div className="flex flex-wrap items-center gap-2">
-        <FiltersBar fields={filterFields} value={filters} onApply={setFilters} onClear={() => setFilters({})} />
+        <FiltersBar fields={filterFields} value={filters} onApply={setFilters} onClear={() => setFilters({})} buttonLabel="Filters · 2 hidden" />
         <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
         <span className="num ml-auto text-xs text-muted">{int(rows.length)} buyers</span>
       </div>

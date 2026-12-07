@@ -1,8 +1,8 @@
 import type {
   Buyer, Campaign, Channel, HttpsUrl, Lead, LeadId, LeadStatus, PixelEvent, Post, Publisher, Vertical,
 } from '../types'
-import { NOW_MS, TODAY, addDays, istDayStartMs, toIso } from '../lib/time'
-import { hex, mulberry32, pick, range, weighted, type Rng } from '../lib/prng'
+import { TODAY, addDays, istDayStartMs, toIso } from '../lib/time'
+import { hex, mulberry32, pick, range, type Rng } from '../lib/prng'
 import { US_STATES, nth } from './static'
 
 const HOUR = 3_600_000
@@ -51,54 +51,28 @@ function makeLead(c: Ctx, ms: number, status: LeadStatus, isTest: boolean, n: nu
   return { ...base, status }
 }
 
+/**
+ * Production as observed on 7 Dec 2026: 11 leads in the last 30 days (10 Sold, 1 Filtered), none today.
+ * 4 fall in the last 7 days (3 Sold, 1 Filtered). Sold leads carry no campaign or buyer (the UI shows "—").
+ */
 export function buildLeads(buyers: Buyer[], campaigns: Campaign[], publishers: Publisher[], channels: Channel[]) {
   const r = mulberry32(505)
   const ctx: Ctx = { r, buyers, campaigns, publishers, channels }
-  const todayStart = istDayStartMs(TODAY)
-  const yestStart = istDayStartMs(addDays(TODAY, -1))
-  const at = (dayStart: number, h: number, m: number) => dayStart + h * HOUR + m * 60_000
-
-  const specs: { ms: number; status: LeadStatus; test: boolean }[] = []
-  const todayStatuses: LeadStatus[] = ['Sold', 'Sold', 'Filtered', 'Sold', 'Sold', 'Rejected']
-  ;[[2, 15], [6, 40], [9, 5], [11, 30], [14, 20], [16, 5]].forEach(([h, m], i) =>
-    specs.push({ ms: at(todayStart, h as number, m as number), status: nth(todayStatuses, i), test: false }),
-  )
-  const yestStatuses: LeadStatus[] = ['Sold', 'Sold', 'Error', 'Sold']
-  ;[[1, 10], [8, 45], [13, 5], [19, 30]].forEach(([h, m], i) =>
-    specs.push({ ms: at(yestStart, h as number, m as number), status: nth(yestStatuses, i), test: false }),
-  )
-  const mix: [LeadStatus, number][] = [['Sold', 62], ['Filtered', 14], ['Rejected', 14], ['Error', 10]]
-  // 14 more in 1-5 Dec (days 2-6 back), 40 in 8-30 Nov (7..29 days back from 6 Dec start window)
-  for (let i = 0; i < 14; i++) {
-    const back = 2 + (i % 5)
-    specs.push({ ms: at(istDayStartMs(addDays(TODAY, -back)), range(r, 1, 22), range(r, 0, 59)), status: weighted(r, mix), test: i % 7 === 3 })
-  }
-  for (let i = 0; i < 40; i++) {
-    const back = 7 + (i % 23)
-    specs.push({ ms: at(istDayStartMs(addDays(TODAY, -back)), range(r, 1, 22), range(r, 0, 59)), status: weighted(r, mix), test: i % 8 === 5 })
-  }
-
-  const leads = specs.map((s, i) => makeLead(ctx, s.ms, s.status, s.test, i)).sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt))
-
-  // Redirect sales: both of today's first sold leads, then every 5th earlier sold lead.
-  let k = 0
-  let todayN = 0
-  for (const l of [...leads].reverse()) {
-    if (l.status !== 'Sold' || l.isTest) continue
-    const isToday = Date.parse(l.receivedAt) >= todayStart
-    if (isToday) {
-      if (todayN++ < 2) l.redirect = { sold: true, opened: true }
-      continue
-    }
-    k++
-    if (k % 5 === 0) l.redirect = { sold: true, opened: k % 10 === 0 }
-  }
-
-  // Reserve leads for Live Leads ticks (dated after the anchor).
-  const reserveStatuses: LeadStatus[] = ['Sold', 'Filtered', 'Sold', 'Sold', 'Rejected', 'Sold', 'Error', 'Sold']
-  const liveReserve = reserveStatuses.map((st, i) => makeLead(ctx, NOW_MS + (i + 1) * 2 * 60_000, st, false, 200 + i))
-
-  return { leads, liveReserve }
+  const at = (back: number, h: number, m: number) => istDayStartMs(addDays(TODAY, -back)) + h * HOUR + m * 60_000
+  const specs: [number, number, number, LeadStatus][] = [
+    [2, 18, 12, 'Sold'], [3, 11, 40, 'Filtered'], [4, 15, 5, 'Sold'], [6, 9, 30, 'Sold'],
+    [9, 13, 20, 'Sold'], [12, 10, 45, 'Sold'], [15, 16, 10, 'Sold'], [18, 12, 0, 'Sold'], [21, 14, 35, 'Sold'], [25, 11, 15, 'Sold'], [28, 17, 50, 'Sold'],
+  ]
+  const leads = specs
+    .map(([back, h, m, st], i) => {
+      const l = makeLead(ctx, at(back, h, m), st, false, i)
+      delete l.campaignId
+      delete l.buyerId
+      return l
+    })
+    .sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt))
+  // Live Leads is empty in production today: no reserve.
+  return { leads, liveReserve: [] as Lead[] }
 }
 
 export function buildPosts(leads: Lead[], campaigns: Campaign[]): Post[] {

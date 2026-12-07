@@ -5,7 +5,7 @@ import { Button, DataTable, PageShell, StatusPill, type Column } from '../../com
 import { useFixtures, useLocalList } from '../../hooks/useFixtures'
 import { buildLookups } from '../../lib/aggregate'
 import { DASH, money } from '../../lib/format'
-import { formatIST } from '../../lib/time'
+import { formatET } from '../../lib/time'
 import { cn } from '../../lib/classnames'
 import type { Lead } from '../../types'
 
@@ -39,7 +39,7 @@ export function LiveLeadsPage() {
 
   const columns: Column<Lead>[] = [
     { id: 'id', header: 'Lead ID', cell: (l) => <Link to={`/leads/${l.id}`} onClick={(e) => e.stopPropagation()} className="font-mono text-xs text-primary hover:underline">{l.id}</Link> },
-    { id: 'received', header: 'Received (IST)', cell: (l) => formatIST(l.receivedAt) },
+    { id: 'received', header: 'Received (ET)', cell: (l) => formatET(l.receivedAt) },
     { id: 'vertical', header: 'Vertical', cell: (l) => l.vertical },
     { id: 'publisher', header: 'Publisher', cell: (l) => lk.publishers.get(l.publisherId)?.name ?? l.publisherId },
     { id: 'status', header: 'Status', cell: (l) => <StatusPill status={l.status} /> },

@@ -2,11 +2,8 @@ import type { DemoMode, Fixtures } from '../types'
 import { buildBuyers, buildCampaigns, buildCaps, buildLabels, finalizeBuyerData } from './buyers'
 import { buildChannels, buildMappings, buildPublishers } from './publishers'
 import { buildPingTrees } from './pingTrees'
-import { buildLeads, buildPixels, buildPosts } from './leads'
-import {
-  buildAccessChanges, buildAccessUsers, buildExitOffers, buildIntegrations, buildMassPauses, buildPlDnpl, buildRedirectOpens, buildReports,
-  buildSecurityEvents,
-} from './misc'
+import { buildLeads } from './leads'
+import { buildAccessUsers, buildIntegrations, buildSecurityEvents } from './misc'
 import { modules, roles, shortcuts, tours } from './static'
 
 function buildPopulated(): Fixtures {
@@ -31,17 +28,17 @@ function buildPopulated(): Fixtures {
     channelMappings: buildMappings(channels),
     pingTrees: buildPingTrees(campaigns),
     leads, liveReserve,
-    posts: buildPosts(leads, campaigns),
-    pixelEvents: buildPixels(leads),
-    plDnplLists: buildPlDnpl(),
-    exitOffers: buildExitOffers(buyers),
-    massPauses: buildMassPauses(buyers, campaigns, publishers),
+    // Production as observed: the 11 leads have no post or postback rows; these lists are empty.
+    posts: [],
+    pixelEvents: [],
+    plDnplLists: [],
+    exitOffers: [],
+    massPauses: [],
     labels, integrations, integrationCalls,
     accessUsers,
-    accessChanges: buildAccessChanges(),
     securityEvents: buildSecurityEvents(accessUsers, leads),
-    redirectOpens: buildRedirectOpens(leads, buyers, campaigns, channels),
-    ...buildReports(buyers, campaigns, leads),
+    redirectOpens: [],
+    rejectReasons: [], responseTimes: [], postErrors: [],
     roles, modules, tours, shortcuts, me,
   }
 }
@@ -55,7 +52,7 @@ export const empty: Fixtures = {
   integrations: populated.integrations,
   integrationCalls: [],
   accessUsers: [populated.me],
-  accessChanges: [], securityEvents: [], redirectOpens: [], rejectReasons: [], responseTimes: [], postErrors: [],
+  securityEvents: [], redirectOpens: [], rejectReasons: [], responseTimes: [], postErrors: [],
   roles, modules, tours, shortcuts, me: populated.me,
 }
 

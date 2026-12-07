@@ -33,7 +33,7 @@ function Item({ meta, collapsed, nested }: { meta: RouteMeta; collapsed: boolean
   return (
     <NavLink
       to={meta.path}
-      end
+      end={meta.path === '/engines' || !meta.path.startsWith('/engines')}
       title={collapsed ? meta.label : undefined}
       className={({ isActive }) =>
         cn(
@@ -98,6 +98,7 @@ export function Sidebar() {
           const items = ROUTE_META.filter((m) => m.section === section && m.showInNav)
           const folders = Array.from(new Set(items.map((i) => i.folder).filter((f): f is NavFolder => !!f)))
           const plain = items.filter((i) => !i.folder)
+          if (!items.length) return null
           return (
             <div key={section} className="space-y-0.5">
               {section !== 'Top' && !collapsed && <div className="px-3 pb-1 text-xs font-medium text-muted">{section}</div>}

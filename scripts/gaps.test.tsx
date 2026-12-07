@@ -13,11 +13,13 @@ import type { IsoUtc, MassPause } from '../src/types'
 afterEach(() => cleanup())
 
 describe('dashboard chart data', () => {
-  it('Today has non-zero received and revenue points when populated', () => {
+  it('Today has no data (production: no leads today), Last 30 Days has the 11 leads', () => {
     const d = selectDashboard(populated, { from: TODAY, to: TODAY, vertical: '', includeTest: false })
     expect(d.series).toHaveLength(24)
-    expect(d.series.reduce((s, p) => s + p.received, 0)).toBeGreaterThan(0)
-    expect(d.series.reduce((s, p) => s + p.revenue, 0)).toBeGreaterThan(0)
+    expect(d.series.reduce((s, p) => s + p.received, 0)).toBe(0)
+    const m = selectDashboard(populated, { from: '2026-11-08', to: TODAY, vertical: '', includeTest: true })
+    expect(m.current.received).toBe(11)
+    expect(m.current.sold).toBe(10)
   })
 })
 

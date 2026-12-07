@@ -1,5 +1,5 @@
 import type {
-  AccessChange, AccessUser, Buyer, BuyerId, Campaign, Channel, ExitOffer, HttpsUrl, Integration, IntegrationCall, Lead, LeadId, MassPause,
+  AccessUser, Buyer, BuyerId, Campaign, Channel, ExitOffer, HttpsUrl, Integration, IntegrationCall, Lead, LeadId, MassPause,
   PlDnplList, PostErrorRow, Publisher, RedirectOpen, RedirectResult, RejectReasonRow, ResponseTimeRow, RoleId, SecurityActionCode, SecurityEvent, UserId,
 } from '../types'
 import { NOW_MS, TODAY, istDayStartMs, toIso } from '../lib/time'
@@ -21,22 +21,6 @@ export function buildAccessUsers(): AccessUser[] {
     { id: 'usr-5' as UserId, name: 'Meera Iyer', email: 'meera@example.com', roleId: 'role-analyst' as RoleId, status: 'Disabled', lastSeenAt: d(400) },
     { id: 'usr-6' as UserId, name: 'Tom Becker', email: 'tom@example.com', roleId: 'role-ops' as RoleId, status: 'Invited', lastSeenAt: d(600) },
   ]
-}
-
-export function buildAccessChanges(): AccessChange[] {
-  const rows: [number, string, string, string, string, string][] = [
-    [2, 'usr-1', 'usr-6', 'User invited', '-', 'Ops manager'],
-    [26, 'usr-1', 'usr-5', 'User disabled', 'Active', 'Disabled'],
-    [70, 'usr-1', 'usr-3', 'Role changed', 'Support', 'Analyst'],
-    [120, 'usr-1', 'usr-2', 'Rights changed: Integrations', 'view, edit', 'view'],
-    [200, 'usr-1', 'usr-4', 'User added', '-', 'Support'],
-    [310, 'usr-1', 'usr-3', 'User added', '-', 'Support'],
-    [420, 'usr-1', 'usr-2', 'User added', '-', 'Ops manager'],
-    [600, 'usr-1', 'usr-5', 'User added', '-', 'Analyst'],
-  ]
-  return rows.map(([h, a, t, change, before, after], i) => ({
-    id: `chg-${i + 1}`, at: toIso(NOW_MS - h * HOUR), actorId: a as UserId, targetUserId: t as UserId, change, before, after,
-  }))
 }
 
 export function buildPlDnpl(): PlDnplList[] {
@@ -97,49 +81,66 @@ export function buildIntegrations(): { integrations: Integration[]; integrationC
 }
 
 const ACTIONS: Record<SecurityActionCode, { label: string; module: string; entityType: string }> = {
-  DENIED_ROUTE: { label: 'Route denied', module: 'mod-access-admin', entityType: 'route' },
-  STAFF_CHANGE: { label: 'Staff access changed', module: 'mod-access-admin', entityType: 'user' },
-  LEAD_REPORT_VIEWED: { label: 'Lead report viewed', module: 'mod-lead-reports', entityType: 'lead' },
-  LOGIN: { label: 'Signed in', module: 'auth', entityType: 'session' },
-  EXPORT_CSV: { label: 'CSV exported', module: 'mod-reports', entityType: 'report' },
+  DENIED_ROUTE: { label: "A staff route refused the caller's role", module: 'mod-access-admin', entityType: 'staffRoute' },
+  STAFF_CHANGE: { label: 'A staff change completed', module: 'mod-campaigns', entityType: 'staffRoute' },
+  LEAD_REPORT_VIEWED: { label: 'A lead report was viewed', module: 'mod-lead-reports', entityType: 'leadReport' },
+  LOGIN: { label: 'A staff member signed in', module: 'mod-auth', entityType: 'session' },
+  EXPORT_CSV: { label: 'A report was exported', module: 'mod-reports', entityType: 'report' },
 }
 export const SECURITY_ACTION_CODES = Object.keys(ACTIONS) as SecurityActionCode[]
 export const SECURITY_ACTIONS = ACTIONS
 
-export function buildSecurityEvents(users: AccessUser[], leads: Lead[]): SecurityEvent[] {
+const SEC_IPS = ['84.17.44.227', '79.127.217.66', '84.17.44.225', '152.233.76.9', '84.17.44.226', '152.233.76.10', '84.17.44.229', '152.233.76.11']
+
+/**
+ * 701 events in Last 7 Days (1-7 Dec IST), as production shows. Mostly LEAD_REPORT_VIEWED and STAFF_CHANGE (ok),
+ * plus a block of DENIED_ROUTE on mod-access-admin (the Access 403 story). Actors "17" and "9", role-admin.
+ * The newest rows reproduce the order seen in the screenshot.
+ */
+export function buildSecurityEvents(_users: AccessUser[], _leads: Lead[]): SecurityEvent[] {
   const r = mulberry32(707)
   const windowStart = istDayStartMs('2026-12-01')
+  const anchor = Date.UTC(2026, 11, 7, 11, 12, 57) // 07 Dec 2026 16:42:57 IST
+  const TOTAL = 701
+  const head: [number, SecurityActionCode, string, string][] = [
+    [0, 'DENIED_ROUTE', '17', '84.17.44.227'],
+    [0, 'DENIED_ROUTE', '17', '79.127.217.66'],
+    [76, 'LEAD_REPORT_VIEWED', '17', '84.17.44.225'],
+    [137, 'LEAD_REPORT_VIEWED', '17', '152.233.76.9'],
+    [28083, 'DENIED_ROUTE', '9', '152.233.76.9'],
+    [28107, 'STAFF_CHANGE', '9', '84.17.44.226'],
+    [28108, 'STAFF_CHANGE', '9', '152.233.76.10'],
+    [28118, 'STAFF_CHANGE', '9', '84.17.44.225'],
+    [28120, 'STAFF_CHANGE', '9', '84.17.44.229'],
+    [28123, 'STAFF_CHANGE', '9', '152.233.76.11'],
+    [28127, 'STAFF_CHANGE', '9', '152.233.76.9'],
+  ]
   const events: SecurityEvent[] = []
-  for (let i = 0; i < 120; i++) {
-    const at = windowStart + Math.floor(((i + r() * 0.8) / 120) * (NOW_MS - windowStart))
-    const denied = r() < 0.12
-    const code: SecurityActionCode = denied
-      ? 'DENIED_ROUTE'
-      : weighted<SecurityActionCode>(r, [['LOGIN', 30], ['LEAD_REPORT_VIEWED', 30], ['EXPORT_CSV', 20], ['STAFF_CHANGE', 12]])
-    const actor = pick(r, users.slice(0, 4))
+  const make = (ms: number, code: SecurityActionCode, actor: string, ip: string): SecurityEvent => {
     const a = ACTIONS[code]
-    const system = !denied && code === 'STAFF_CHANGE' && r() < 0.2
-    const entityId =
-      code === 'LEAD_REPORT_VIEWED' ? nth(leads, range(r, 0, leads.length - 1)).id
-        : code === 'STAFF_CHANGE' ? nth(users, range(r, 0, users.length - 1)).id
-          : code === 'EXPORT_CSV' ? pick(r, ['pub-report', 'buyer-report', 'leads', 'state-report'])
-            : code === 'DENIED_ROUTE' ? pick(r, ['/access', '/integrations', '/security-log'])
-              : undefined
-    events.push({
-      id: `sec-${i + 1}`,
-      at: toIso(at),
-      actorId: system ? 'system' : actor.id,
-      actorType: system ? 'system' : 'user',
-      roleId: system ? 'system' : actor.roleId,
+    return {
+      id: `sec-${events.length + 1}`,
+      at: toIso(ms),
+      actorId: actor,
+      actorType: 'user',
+      roleId: 'role-admin',
       actionLabel: a.label,
       actionCode: code,
-      module: denied ? pick(r, ['mod-access-admin', 'mod-integrations', 'mod-security-log']) : a.module,
+      module: a.module,
       entityType: a.entityType,
-      entityId,
-      result: denied ? 'denied' : 'ok',
-      ip: `203.0.113.${range(r, 10, 240)}`,
-      details: denied ? 'After: {"reason":"admin-only"}' : code === 'STAFF_CHANGE' ? 'After: {"role":"role-analyst"}' : undefined,
-    })
+      entityId: code === 'STAFF_CHANGE' ? '6b168c7325a8d054cc3b795c' : undefined,
+      result: code === 'DENIED_ROUTE' ? 'denied' : 'ok',
+      ip,
+      details: code === 'DENIED_ROUTE' ? 'After: {"reason":"admin-only"}' : undefined,
+    }
+  }
+  head.forEach(([secsBack, code, actor, ip]) => events.push(make(anchor - secsBack * 1000, code, actor, ip)))
+  const oldest = anchor - 28200 * 1000
+  const rest = TOTAL - head.length
+  for (let i = 0; i < rest; i++) {
+    const ms = oldest - Math.floor(((i + r() * 0.9) / rest) * (oldest - windowStart))
+    const code = weighted<SecurityActionCode>(r, [['LEAD_REPORT_VIEWED', 55], ['STAFF_CHANGE', 30], ['DENIED_ROUTE', 15]])
+    events.push(make(ms, code, pick(r, ['17', '9', '17']), pick(r, SEC_IPS)))
   }
   return events.sort((x, y) => Date.parse(y.at) - Date.parse(x.at))
 }

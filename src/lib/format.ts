@@ -21,3 +21,5 @@ export function compact(n: number): string {
   return String(Math.round(n))
 }
 export const DASH = '-'
+/** Production's Leads table shows an em dash (U+2014) for missing Campaign / Sold to / Price. */
+export const EM_DASH = '\u2014'

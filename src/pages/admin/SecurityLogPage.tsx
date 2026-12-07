@@ -85,7 +85,8 @@ const columns: Column<SecurityEvent>[] = [
 
 export function SecurityLogPage() {
   const fixtures = useFixtures()
-  const loading = useFakeLoad(300)
+  // Production is slow here (observed 12+ s); 3 s stand-in. Tests opt in with fake timers via window flag.
+  const loading = useFakeLoad(3000, { runInTest: (globalThis as { __LS_SLOW_LOG__?: boolean }).__LS_SLOW_LOG__ === true })
   const [hidden, setHidden] = useColumnVisibility()
   const [filters, setFilters] = useState<FilterValues>({})
   const [range, setRange] = useState<DateRange>(defaultRange)
@@ -106,20 +107,25 @@ export function SecurityLogPage() {
         onApply={(v) => { setFilters(v); setRange(draftRange) }}
         onClear={() => { setFilters({}); setRange(defaultRange()); setDraftRange(defaultRange()) }}
       />
-      <div className="flex items-center justify-between gap-3">
-        <span className="num text-sm">{loading ? 'Loading security log…' : `${int(rows.length)} ${rows.length === 1 ? 'event' : 'events'}`}</span>
-        <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
-      </div>
-      <DataTable
-        key={JSON.stringify([filters, range])}
-        columns={columns}
-        rows={rows}
-        rowKey={(e) => e.id}
-        hiddenColumns={hidden}
-        pageSize={50}
-        loading={loading}
-        emptyText={nothing ? 'No security events yet.' : 'No events match these filters.'}
-      />
+      {loading ? (
+        <p className="text-sm">Loading security log…</p>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <span className="num text-sm">{`${int(rows.length)} ${rows.length === 1 ? 'event' : 'events'}`}</span>
+            <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
+          </div>
+          <DataTable
+            key={JSON.stringify([filters, range])}
+            columns={columns}
+            rows={rows}
+            rowKey={(e) => e.id}
+            hiddenColumns={hidden}
+            pageSize={50}
+            emptyText={nothing ? 'No security events yet.' : 'No events match these filters.'}
+          />
+        </>
+      )}
     </PageShell>
   )
 }

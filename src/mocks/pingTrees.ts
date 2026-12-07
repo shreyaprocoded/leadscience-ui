@@ -3,15 +3,18 @@ import { VERTICALS } from '../types'
 import { mulberry32, range } from '../lib/prng'
 import { nth } from './static'
 
-const SILENT = new Set([1, 2, 11, 12, 13, 22])
-const REDIRECT = new Set([3, 4, 6, 7, 9, 15, 18, 21])
+const SILENT = new Set([1, 2, 11, 12, 13, 28])
+const REDIRECT = new Set([3, 4, 6, 7, 9, 15, 20, 24])
 
-/** 22 trees, ids 1..22 contiguous. Modes: 8 Redirect, 6 Silent, 8 Standard. */
+/** Production ids: 22 trees with gaps (#17-19, #22, #23, #25 do not exist). */
+export const PING_TREE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20, 21, 24, 26, 27, 28]
+
+/** 22 trees. Modes: 8 Redirect, 6 Silent, 8 Standard. */
 export function buildPingTrees(campaigns: Campaign[]): PingTree[] {
   const r = mulberry32(404)
   const trees: PingTree[] = []
-  for (let id = 1; id <= 22; id++) {
-    const vertical = nth(VERTICALS, id - 1)
+  PING_TREE_IDS.forEach((id, idx) => {
+    const vertical = nth(VERTICALS, idx)
     const mode: PingMode = SILENT.has(id) ? 'Silent' : REDIRECT.has(id) ? 'Redirect' : 'Standard'
     const pool = campaigns.filter((c) => c.vertical === vertical)
     const count = Math.min(pool.length, range(r, 3, 7))
@@ -31,6 +34,6 @@ export function buildPingTrees(campaigns: Campaign[]): PingTree[] {
       })
     }
     trees.push({ id, name: `${vertical} ${mode} ${id}`, mode, vertical, nodes })
-  }
+  })
   return trees
 }

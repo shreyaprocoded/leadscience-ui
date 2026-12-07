@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { NOT_FOUND_LABEL, metaForPathname } from '../app/routeMeta'
+import { metaForPathname, metaH1, metaTab } from '../app/routeMeta'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { cn } from '../lib/classnames'
 import { InfoTip } from './ui/misc'
 
 /**
- * Every page renders inside this. The H1 and the tab title come from the route registry
- * (same `label` as the sidebar). `heading`/`tabTitle` exist only for dynamic pages (lead detail).
+ * Every page renders inside this. The H1 (`title ?? label`) and the tab title (`tabTitle`) come from the
+ * route registry. `heading`/`tabTitle` props exist only for dynamic pages (lead detail, engine sub-routes).
  */
 export function PageShell({ description, actions, width = 'full', info, heading, tabTitle, children }: {
   description?: ReactNode
@@ -19,8 +19,9 @@ export function PageShell({ description, actions, width = 'full', info, heading,
   children?: ReactNode
 }) {
   const { pathname } = useLocation()
-  const label = metaForPathname(pathname)?.label ?? NOT_FOUND_LABEL
-  usePageTitle(tabTitle ?? heading ?? label)
+  const meta = metaForPathname(pathname)
+  const label = metaH1(meta)
+  usePageTitle(tabTitle ?? heading ?? metaTab(meta))
   const inner = cn(width === 'contained' ? 'mx-auto w-full max-w-[1408px]' : 'w-full')
   return (
     <div className="min-h-full">

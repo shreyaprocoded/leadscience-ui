@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Calendar, ChevronDown } from 'lucide-react'
-import { addDays, daysBetween, rangeForPreset, rangeLabel, TODAY, type DateRange, type RangePreset } from '../lib/time'
+import { addDays, daysBetween, rangeForPresetIn, rangeLabel, zoneToday, type DateRange, type RangePreset, type Zone } from '../lib/time'
 import { Button } from './ui/Button'
 import { Input } from './ui/Form'
 import { usePopover } from './usePopover'
 
-/** Presets + custom range. Days are IST calendar days. */
-export function DateRangePicker({ value, onChange, presets = ['Today', 'Last 7 Days', 'Last 30 Days', 'Custom'], maxDays, label = 'Date range', allowOpen }: {
+/** Presets + custom range. Days are calendar days in `zone` (IST by default; Leads and Redirect log pass ET). */
+export function DateRangePicker({ value, onChange, presets = ['Today', 'Last 7 Days', 'Last 30 Days', 'Custom'], maxDays, label = 'Date range', allowOpen, zone = 'IST' }: {
+  zone?: Zone
   value: DateRange
   onChange: (r: DateRange) => void
   presets?: RangePreset[]
@@ -40,7 +41,7 @@ export function DateRangePicker({ value, onChange, presets = ['Today', 'Last 7 D
               type="button"
               className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-surface-2 aria-[current=true]:font-medium"
               aria-current={value.preset === p}
-              onClick={() => { setCustom(false); onChange(rangeForPreset(p)); setOpen(false) }}
+              onClick={() => { setCustom(false); onChange(rangeForPresetIn(zone, p)); setOpen(false) }}
             >
               {p}
             </button>
@@ -50,8 +51,8 @@ export function DateRangePicker({ value, onChange, presets = ['Today', 'Last 7 D
               <button type="button" className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-surface-2" aria-current={value.preset === 'Custom'} onClick={() => setCustom(true)}>Custom</button>
               {custom && (
                 <div className="space-y-2 border-t border-border p-2">
-                  <Input type="date" label="From" value={from} max={TODAY} onChange={(e) => setFrom(e.target.value)} />
-                  <Input type="date" label="To" value={to} max={addDays(TODAY, 0)} onChange={(e) => setTo(e.target.value)} error={error} />
+                  <Input type="date" label="From" value={from} max={zoneToday(zone)} onChange={(e) => setFrom(e.target.value)} />
+                  <Input type="date" label="To" value={to} max={addDays(zoneToday(zone), 0)} onChange={(e) => setTo(e.target.value)} error={error} />
                   <Button variant="primary" size="sm" disabled={!!error} onClick={() => { onChange({ preset: 'Custom', from, to }); setOpen(false) }}>Apply</Button>
                 </div>
               )}

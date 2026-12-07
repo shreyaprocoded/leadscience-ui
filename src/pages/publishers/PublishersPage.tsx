@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import {
   Button, ColumnsMenu, countActive, DataTable, FiltersBar, FormModal, PageShell, StatusPill,
-  type Column, type FilterField,type FormField, type FormValues,
+  type Column, type FilterField,type FormField, type FormValues, LinkButton,
 } from '../../components'
 import { useToast } from '../../app/providers/ToastProvider'
 import { useColumnVisibility } from '../../hooks/useColumnVisibility'
@@ -81,7 +81,7 @@ export function PublishersPage() {
   }
 
   return (
-    <PageShell actions={<Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>Add publisher</Button>}>
+    <PageShell actions={<><LinkButton to="/engines/acquisition">Lead acquisition</LinkButton><Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>Add publisher</Button></>}>
       <div className="flex flex-wrap items-center gap-2">
         <FiltersBar fields={filterFields} value={filters} onApply={setFilters} onClear={() => setFilters({})} />
         <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />

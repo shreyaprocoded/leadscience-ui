@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Button, DataTable, FormModal, PageShell, StatusPill, type Column, type FormField, type FormValues } from '../../components'
+import { Button, DataTable, FormModal, PageShell, StatusPill, type Column, type FormField, type FormValues, LinkButton,
+} from '../../components'
 import { useToast } from '../../app/providers/ToastProvider'
 import { useFixtures, useLocalList } from '../../hooks/useFixtures'
 import { DASH, int, money } from '../../lib/format'
@@ -45,7 +46,7 @@ export function ExitOffersPage() {
   }
 
   return (
-    <PageShell actions={<Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>Add exit offer</Button>}>
+    <PageShell actions={<><LinkButton to="/engines/offer-feedback">Offer feedback</LinkButton><Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>Add exit offer</Button></>}>
       <DataTable
         columns={columns}
         rows={items}

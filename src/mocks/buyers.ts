@@ -5,29 +5,31 @@ import { VERTICAL_CODE } from '../types'
 import { NOW_MS, toIso } from '../lib/time'
 import { mulberry32, pick, range } from '../lib/prng'
 import { nth } from './static'
+import { PING_TREE_IDS } from './pingTrees'
 
 const DAY = 86_400_000
 
 // [name, short, verticals]
 const BUYER_DEFS: [string, string, Vertical[]][] = [
+  // Production is mostly test / PLACEHOLDER buyers (observed 7 Dec 2026). Exact names beyond the pattern are seeded guesses.
+  ['QA – Mock Buyer 1', 'QA Mock 1', ['Personal Loans']],
+  ['QA – Mock Buyer 2', 'QA Mock 2', ['Personal Loans']],
+  ['QA – Mock Buyer 3', 'QA Mock 3', ['Debt Relief']],
+  ['QA – Mock Buyer 4', 'QA Mock 4', ['Debt Relief']],
+  ['QA – Mock Buyer 5', 'QA Mock 5', ['Auto Insurance']],
+  ['QA – Mock Buyer 6', 'QA Mock 6', ['Auto Insurance']],
+  ['QA – Mock Buyer 7', 'QA Mock 7', ['Payday']],
+  ['QA – Mock Buyer 8', 'QA Mock 8', ['Personal Loans', 'Payday']],
+  ['Test Buyer A (PLACEHOLDER)', 'Test A', ['Personal Loans']],
+  ['Test Buyer B (PLACEHOLDER)', 'Test B', ['Personal Loans']],
+  ['Test Buyer C (PLACEHOLDER)', 'Test C', ['Debt Relief']],
+  ['Test Buyer D (PLACEHOLDER)', 'Test D', ['Auto Insurance']],
+  ['Test Buyer E (PLACEHOLDER)', 'Test E', ['Payday']],
+  ['Debt Buyer (PLACEHOLDER)', 'Debt PH', ['Debt Relief']],
+  ['Loan Buyer (PLACEHOLDER)', 'Loan PH', ['Personal Loans']],
+  ['Auto Buyer (PLACEHOLDER)', 'Auto PH', ['Auto Insurance']],
   ['Northwind Lending', 'Northwind', ['Personal Loans']],
-  ['Harbor Light Financial', 'Harbor Light', ['Personal Loans']],
-  ['Cedar Peak Loans', 'Cedar Peak', ['Personal Loans']],
   ['Bluebird Debt Solutions', 'Bluebird', ['Debt Relief']],
-  ['Summit Relief Partners', 'Summit', ['Debt Relief']],
-  ['Redwood Auto Cover', 'Redwood', ['Auto Insurance']],
-  ['Maple Street Insurance', 'Maple Street', ['Auto Insurance']],
-  ['Quickstep Payday', 'Quickstep', ['Payday']],
-  ['Granite Capital', 'Granite', ['Personal Loans', 'Payday']],
-  ['Lakeshore Credit', 'Lakeshore', ['Personal Loans']],
-  ['Pinecrest Funding', 'Pinecrest', ['Personal Loans']],
-  ['Ironbridge Debt Group', 'Ironbridge', ['Debt Relief']],
-  ['Sunrise Auto Direct', 'Sunrise', ['Auto Insurance']],
-  ['Copperline Loans', 'Copperline', ['Personal Loans']],
-  ['Willow Financial', 'Willow', ['Personal Loans', 'Payday']],
-  ['Evergreen Relief', 'Evergreen', ['Debt Relief']],
-  ['Falcon Auto Quotes', 'Falcon', ['Auto Insurance']],
-  ['Brightpath Lending', 'Brightpath', ['Personal Loans']],
   ['Stonegate Cash', 'Stonegate', ['Payday']],
 ]
 
@@ -66,7 +68,7 @@ export function buildBuyers(): Buyer[] {
     tagIds: i % 2 === 0 ? [lid('buyer-tags', (i % 4) + 1)] : [lid('buyer-tags', (i % 4) + 1), lid('buyer-tags', ((i + 1) % 4) + 1)],
     capUsagePct: 0,
     createdAt: toIso(NOW_MS - range(r, 60, 700) * DAY),
-    contactEmail: `ops@${short.toLowerCase().replace(/\s+/g, '')}.example.com`,
+    contactEmail: `ops@${short.toLowerCase().replace(/[^a-z0-9]+/g, '')}.example.com`,
   }))
 }
 
@@ -89,7 +91,7 @@ export function buildCampaigns(buyers: Buyer[]): Campaign[] {
         status: b.status === 'Paused' ? 'Paused' : 'Active',
         bid: (t === 0 ? 55 : 38) * 100 + i * 100,
         tagIds: [lid('campaign-tags', t === 0 ? 1 : 2)],
-        pingTreeId: Math.min(pingTreeId, 22),
+        pingTreeId: PING_TREE_IDS[Math.min(pingTreeId, 22) - 1] ?? 1,
       })
     })
   })
@@ -99,7 +101,7 @@ export function buildCampaigns(buyers: Buyer[]): Campaign[] {
 export function buildCaps(campaigns: Campaign[]): { caps: Cap[]; capOuts: CapOutEvent[] } {
   const r = mulberry32(202)
   const scopes = ['Daily', 'Weekly', 'Monthly'] as const
-  const FULL = new Set([3, 14])
+  const FULL = new Set<number>() // production: 24 caps, none full
   const caps: Cap[] = []
   for (let i = 0; i < 24; i++) {
     const c = nth(campaigns, i)
@@ -110,17 +112,7 @@ export function buildCaps(campaigns: Campaign[]): { caps: Cap[]; capOuts: CapOut
     const resetMs = scope === 'Daily' ? NOW_MS + 7.3 * 3_600_000 : scope === 'Weekly' ? NOW_MS + 4 * DAY : NOW_MS + 24 * DAY
     caps.push({ id: `cap-${i + 1}`, campaignId: c.id, scope, metric, limit, used, resetsAt: toIso(resetMs) })
   }
-  const capOuts: CapOutEvent[] = []
-  for (let i = 0; i < 12; i++) {
-    const cap = nth(caps, i * 2)
-    const hit = NOW_MS - (i + 1) * 2.3 * DAY - range(r, 0, 5) * 3_600_000
-    capOuts.push({
-      id: `capout-${i + 1}`,
-      capId: cap.id,
-      hitAt: toIso(hit),
-      resumedAt: i < 2 ? undefined : toIso(hit + range(r, 3, 20) * 3_600_000),
-    })
-  }
+  const capOuts: CapOutEvent[] = [] // History tab is empty in production
   return { caps, capOuts }
 }
 

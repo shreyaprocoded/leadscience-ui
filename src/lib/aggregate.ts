@@ -59,7 +59,7 @@ export interface Totals {
 export function totals(leads: Lead[], posts: Post[]): Totals {
   let sold = 0, revenue = 0, payout = 0, redirectSales = 0, redirectOpened = 0
   for (const l of leads) {
-    if (l.status === 'Sold') { sold++; revenue += l.price; payout += l.payout }
+    if (l.status === 'Sold') { sold++; revenue += l.price ?? 0; payout += l.payout ?? 0 }
     if (l.redirect?.sold) { redirectSales++; if (l.redirect.opened) redirectOpened++ }
   }
   const ps = postsFor(posts, leads)
@@ -91,7 +91,7 @@ export function series(leads: Lead[], range: DayRange): SeriesPoint[] {
     const pt = pts[i]
     if (!pt) continue
     pt.received++
-    if (l.status === 'Sold') pt.revenue += l.price / 100
+    if (l.status === 'Sold') pt.revenue += (l.price ?? 0) / 100
   }
   return pts
 }
@@ -110,10 +110,11 @@ export function topCampaigns(leads: Lead[], posts: Post[], lk: Lookups): Campaig
   const get = (id: CampaignId) => acc.get(id) ?? acc.set(id, { received: new Set(), sold: 0, revenue: 0, payout: 0 }).get(id)!
   for (const p of posts) if (leadIds.has(p.leadId)) get(p.campaignId).received.add(p.leadId)
   for (const l of leads) {
-    if (l.status !== 'Sold') continue
+    // Production Sold leads can carry no campaign; they then appear in no campaign row.
+    if (l.status !== 'Sold' || !l.campaignId) continue
     const a = get(l.campaignId)
     a.received.add(l.id)
-    a.sold++; a.revenue += l.price; a.payout += l.payout
+    a.sold++; a.revenue += l.price ?? 0; a.payout += l.payout ?? 0
   }
   return top(
     [...acc].map(([id, a]) => {
@@ -140,9 +141,9 @@ export function topBuyers(leads: Lead[], posts: Post[], lk: Lookups): BuyerRow[]
     else a.errors++
   }
   for (const l of leads) {
-    if (l.status !== 'Sold' || l.isTest) continue
+    if (l.status !== 'Sold' || l.isTest || !l.buyerId) continue
     const a = get(l.buyerId)
-    a.revenue += l.price; a.payout += l.payout
+    a.revenue += l.price ?? 0; a.payout += l.payout ?? 0
   }
   return top(
     [...acc].map(([id, a]) => {
@@ -157,7 +158,7 @@ export function topPublishers(leads: Lead[], lk: Lookups): PublisherRow[] {
   for (const l of leads) {
     const a = acc.get(l.publisherId) ?? acc.set(l.publisherId, { received: 0, sold: 0, revenue: 0, payout: 0 }).get(l.publisherId)!
     a.received++
-    if (l.status === 'Sold') { a.sold++; a.revenue += l.price; a.payout += l.payout }
+    if (l.status === 'Sold') { a.sold++; a.revenue += l.price ?? 0; a.payout += l.payout ?? 0 }
   }
   return top(
     [...acc].map(([id, a]) => ({

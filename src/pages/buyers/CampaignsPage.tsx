@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { CirclePause, Plus } from 'lucide-react'
 import {
   Button, ColumnsMenu, countActive, DataTable, Drawer, FiltersBar, FormModal, PageShell, ProgressBar, StatusPill,
-  type Column, type FilterField,type FormField, type FormValues,
+  type Column, type FilterField,type FormField, type FormValues
 } from '../../components'
 import { usePauses } from '../../app/providers/PausesProvider'
 import { useToast } from '../../app/providers/ToastProvider'
@@ -134,7 +134,7 @@ export function CampaignsPage() {
       }
     >
       <div className="flex flex-wrap items-center gap-2">
-        <FiltersBar fields={filterFields} value={filters} onApply={setFilters} onClear={() => setFilters({})} />
+        <FiltersBar fields={filterFields} value={filters} onApply={setFilters} onClear={() => setFilters({})} buttonLabel="Filters · 7 hidden" />
         <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
         {selected.size > 0 && (
           <>

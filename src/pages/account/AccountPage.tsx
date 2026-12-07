@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, PageShell } from '../../components'
-import { DemoDataControl, ThemeControl } from '../../app/Controls'
+import { ThemeControl } from '../../app/Controls'
 import { useFixtures } from '../../hooks/useFixtures'
 
 export function AccountPage() {
@@ -25,7 +25,6 @@ export function AccountPage() {
       <Card title="Preferences">
         <div className="space-y-4">
           <div className="flex items-center gap-4"><span className="w-32 text-muted">Theme</span><ThemeControl /></div>
-          <div className="flex items-center gap-4"><span className="w-32 text-muted">Demo data</span><DemoDataControl /></div>
         </div>
       </Card>
       <div><Button onClick={() => navigate('/login')}>Sign out</Button></div>

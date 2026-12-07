@@ -1,15 +1,16 @@
 import { lazy, Suspense, type ComponentType } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
 import { Shell } from './Shell'
-import { ROUTE_META, LEAD_DETAIL_PATH, metaByPath } from './routeMeta'
+import { ROUTE_META, LEAD_DETAIL_PATH, ENGINE_SOURCE_PATH, ENGINE_STRATEGY_PATH, metaByPath, metaTab } from './routeMeta'
+import { ENGINE_LOADERS, ENGINE_SUB_LOADERS } from '../engines/registry'
 import { Skeleton } from '../components'
 import { usePageTitle } from '../hooks/usePageTitle'
 import type { ReportId } from '../pages/reports/configs'
 import type { LabelKind } from '../types'
 
 /** Shown while a page chunk loads. Sets the tab title at once; has no H1 so the real page owns it. */
-function PageFallback({ label }: { label?: string }) {
-  usePageTitle(label ?? 'Loading')
+function PageFallback({ label }: { label?: string | null }) {
+  usePageTitle(label === undefined ? 'Loading' : label)
   return (
     <div className="p-4" aria-busy="true" aria-label="Loading page">
       <Skeleton rows={6} />
@@ -20,7 +21,7 @@ function PageFallback({ label }: { label?: string }) {
 type Loader = () => Promise<{ default: ComponentType }>
 
 /** One lazy chunk per route, each behind its own Suspense. */
-function page(label: string | undefined, load: Loader): JSX.Element {
+function page(label: string | null | undefined, load: Loader): JSX.Element {
   const C = lazy(load)
   return (
     <Suspense fallback={<PageFallback label={label} />}>
@@ -73,6 +74,7 @@ const LOADERS: Record<string, Loader> = {
   '/access': () => named('AccessPage', import('../pages/admin/AccessPage')),
   '/security-log': () => named('SecurityLogPage', import('../pages/admin/SecurityLogPage')),
   '/logs/redirect': () => named('RedirectLogPage', import('../pages/admin/RedirectLogPage')),
+  ...ENGINE_LOADERS,
   '/portal-access': () => named('PortalAccessPage', import('../pages/admin/PortalAccessPage')),
   '/account': () => named('AccountPage', import('../pages/account/AccountPage')),
 }
@@ -80,7 +82,7 @@ const LOADERS: Record<string, Loader> = {
 const pageRoutes: RouteObject[] = ROUTE_META.filter((m) => m.path !== '/login').map((m) => {
   const load = LOADERS[m.path]
   if (!load) throw new Error(`No component registered for ${m.path}`)
-  return { path: m.path, element: page(m.label, load) }
+  return { path: m.path, element: page(metaTab(m), load) }
 })
 
 export const appRoutes: RouteObject[] = [
@@ -90,6 +92,8 @@ export const appRoutes: RouteObject[] = [
     element: <Shell />,
     children: [
       ...pageRoutes,
+      { path: ENGINE_SOURCE_PATH, element: page(undefined, ENGINE_SUB_LOADERS.source) },
+      { path: ENGINE_STRATEGY_PATH, element: page(undefined, ENGINE_SUB_LOADERS.strategy) },
       { path: LEAD_DETAIL_PATH, element: page(undefined, () => named('LeadDetailPage', import('../pages/leads/LeadDetailPage'))) },
       { path: '*', element: page('Page not found', () => named('NotFoundPage', import('../pages/account/NotFoundPage'))) },
     ],

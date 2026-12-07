@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-/** True for `ms` on first mount (skeleton moment), then false. Skipped under test. */
-export function useFakeLoad(ms = 300): boolean {
-  const skip = import.meta.env.MODE === 'test'
+/** True for `ms` on first mount (loading moment), then false. Skipped under test unless `runInTest`. */
+export function useFakeLoad(ms = 300, opts: { runInTest?: boolean } = {}): boolean {
+  const skip = import.meta.env.MODE === 'test' && !opts.runInTest
   const [loading, setLoading] = useState(!skip)
   useEffect(() => {
     if (skip) return

@@ -29,6 +29,8 @@ interface Props {
   extra?: ReactNode
   /** Override the computed active count (e.g. when extra holds applied filters). */
   activeCount?: number
+  /** Literal button label for pages that must match production (e.g. `Filters · 2 hidden`). */
+  buttonLabel?: string
 }
 
 function Fields({ fields, draft, setDraft }: { fields: FilterField[]; draft: FilterValues; setDraft: (v: FilterValues) => void }) {
@@ -50,7 +52,7 @@ function Fields({ fields, draft, setDraft }: { fields: FilterField[]; draft: Fil
 }
 
 /** One implementation for every page: "Filters" button + count badge (badge only when > 0). */
-export function FiltersBar({ fields, value, onApply, onClear, inline, extra, activeCount }: Props) {
+export function FiltersBar({ fields, value, onApply, onClear, inline, extra, activeCount, buttonLabel }: Props) {
   const [draft, setDraft] = useState<FilterValues>(value)
   useEffect(() => setDraft(value), [value])
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
@@ -82,8 +84,8 @@ export function FiltersBar({ fields, value, onApply, onClear, inline, extra, act
   return (
     <div ref={ref} className="relative">
       <Button icon={ListFilter} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Filters
-        {count > 0 && <span className="num ml-0.5 rounded-full bg-primary px-1.5 text-2xs text-primary-fg" aria-label={`${count} active`}>{count}</span>}
+        {buttonLabel ?? 'Filters'}
+        {!buttonLabel && count > 0 && <span className="num ml-0.5 rounded-full bg-primary px-1.5 text-2xs text-primary-fg" aria-label={`${count} active`}>{count}</span>}
       </Button>
       {open && <div role="dialog" aria-label="Filters" className="pop absolute left-0 z-30 mt-1 w-[min(640px,90vw)] rounded-card border border-border bg-surface p-4 shadow-menu">{form}</div>}
     </div>

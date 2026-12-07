@@ -141,7 +141,7 @@ export function DashboardPage() {
             key={c.label}
             label={c.label}
             value={c.value(current)}
-            previous={c.label === 'Redirect %' && previous.redirectPct === null ? undefined : c.value(previous)}
+            previous={previous.received === 0 || (c.label === 'Redirect %' && previous.redirectPct === null) ? undefined : c.value(previous)}
             previousLabel={prevLabel}
             href={href}
             help={c.help}

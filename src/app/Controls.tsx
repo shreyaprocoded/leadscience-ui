@@ -1,7 +1,5 @@
 import { Moon, Sun } from 'lucide-react'
 import { Tabs } from '../components'
-import type { DemoMode } from '../types'
-import { useDemoData } from './providers/DemoDataProvider'
 import { useTheme, type ThemeSetting } from './providers/ThemeProvider'
 
 export function ThemeControl() {
@@ -13,19 +11,6 @@ export function ThemeControl() {
       value={theme}
       onChange={setTheme}
       tabs={[{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'system', label: 'System' }]}
-    />
-  )
-}
-
-export function DemoDataControl() {
-  const { mode, setMode } = useDemoData()
-  return (
-    <Tabs<DemoMode>
-      label="Demo data"
-      size="sm"
-      value={mode}
-      onChange={setMode}
-      tabs={[{ id: 'populated', label: 'Populated' }, { id: 'empty', label: 'Empty' }]}
     />
   )
 }

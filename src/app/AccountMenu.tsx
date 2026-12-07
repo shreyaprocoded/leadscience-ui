@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { usePopover } from '../components/usePopover'
 import { cn } from '../lib/classnames'
 import { useFixtures } from '../hooks/useFixtures'
-import { DemoDataControl, ThemeControl } from './Controls'
+import { ThemeControl } from './Controls'
 
 export function AccountMenu({ collapsed }: { collapsed: boolean }) {
   const { open, setOpen, ref } = usePopover<HTMLDivElement>()
@@ -27,8 +27,6 @@ export function AccountMenu({ collapsed }: { collapsed: boolean }) {
           <div className="space-y-2 px-3 py-2">
             <div className="text-xs text-muted">Theme</div>
             <ThemeControl />
-            <div className="pt-1 text-xs text-muted">Demo data</div>
-            <DemoDataControl />
           </div>
           <div className="border-t border-border" />
           <button role="menuitem" className="flex w-full items-center gap-2 rounded px-3 py-2 text-left hover:bg-surface-2" onClick={() => { setOpen(false); navigate('/login') }}>

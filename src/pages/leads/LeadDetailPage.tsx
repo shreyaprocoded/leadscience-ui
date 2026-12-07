@@ -1,11 +1,11 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
-import { Card, DataTable, PageShell, StatusPill, Tabs, useUrlTab, type Column } from '../../components'
+import { Card, DataTable, PageShell, StatusPill, Tabs, useUrlTab, type Column, LinkButton } from '../../components'
 import { useFixtures } from '../../hooks/useFixtures'
 import { buildLookups } from '../../lib/aggregate'
 import { DASH, int, money } from '../../lib/format'
-import { formatIST, toIso } from '../../lib/time'
+import { formatET, formatIST, toIso } from '../../lib/time'
 import type { BuyerId, CampaignId, IsoUtc, PixelEvent, Post } from '../../types'
 
 const TAB_IDS = ['summary', 'posts', 'pixels', 'timeline'] as const
@@ -90,7 +90,7 @@ export function LeadDetailPage() {
     ['Buyer', buyerName(lead.buyerId)],
     ['Price', lead.price === undefined ? DASH : money(lead.price)],
     ['Payout', lead.payout === undefined ? DASH : money(lead.payout)],
-    ['Margin', lead.status === 'Sold' ? money(lead.price - lead.payout) : DASH],
+    ['Margin', lead.price !== undefined && lead.payout !== undefined ? money(lead.price - lead.payout) : DASH],
     ['State', lead.state],
     ['Email', lead.email],
     ['Phone', lead.phone],
@@ -100,10 +100,10 @@ export function LeadDetailPage() {
   if (lead.rejectReason) summary.push(['Reject reason', lead.rejectReason])
 
   return (
-    <PageShell heading={`Lead ${lead.id}`} tabTitle={`Lead ${shortId(lead.id)}`} actions={<StatusPill status={lead.status} />}>
+    <PageShell heading={`Lead ${lead.id}`} tabTitle={`Lead ${shortId(lead.id)}`} actions={<><LinkButton to={`/engines/intelligence?lead=${encodeURIComponent(lead.id)}`}>Lead Intelligence summary</LinkButton><StatusPill status={lead.status} /></>}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackLink />
-        <span className="num text-sm text-muted">Received (IST): {formatIST(lead.receivedAt)}</span>
+        <span className="num text-sm text-muted">Received (ET): {formatET(lead.receivedAt)}</span>
       </div>
       <Tabs label="Lead sections" tabs={TABS.map((t) => ({ ...t, count: t.id === 'posts' ? posts.length : t.id === 'pixels' ? pixels.length : undefined }))} value={tab} onChange={setTab} />
 

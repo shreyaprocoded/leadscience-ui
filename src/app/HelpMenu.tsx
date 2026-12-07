@@ -1,7 +1,6 @@
 import { CircleHelp, Keyboard, Route } from 'lucide-react'
 import { Kbd } from '../components'
 import { usePopover } from '../components/usePopover'
-import { DemoDataControl } from './Controls'
 import { useFixtures } from '../hooks/useFixtures'
 import { useShellUi } from './providers/ShortcutsProvider'
 
@@ -11,7 +10,6 @@ export function HelpMenu() {
   const { tours } = useFixtures()
   return (
     <div className="flex items-center gap-2">
-      <div className="hidden md:block" title="Demo data"><DemoDataControl /></div>
       <div ref={ref} className="relative">
         <button
           type="button"

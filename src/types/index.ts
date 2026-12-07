@@ -23,8 +23,8 @@ export const VERTICAL_CODE: Record<Vertical, string> = {
 
 export type ActiveStatus = 'Active' | 'Paused'
 export type CampaignStatus = 'Active' | 'Paused' | 'Capped'
-export const MARKETING_METHODS = ['Web', 'Email', 'SEO', 'SMS', 'Push', 'Social'] as const
-export type MarketingMethod = (typeof MARKETING_METHODS)[number]
+/** Production stores marketing methods as free text (web, Email, email, SEO...). Not normalized. */
+export type MarketingMethod = string
 
 export interface Buyer {
   id: BuyerId
@@ -85,7 +85,8 @@ export interface Channel {
   name: string
   publisherId: PublisherId
   marketingMethod: MarketingMethod
-  url: HttpsUrl
+  /** Raw as stored: some production URLs have no scheme. */
+  url: string
   labelIds: LabelId[]
   status: ActiveStatus
 }
@@ -129,21 +130,17 @@ interface LeadBase {
   rejectReason?: string
   redirect?: { sold: boolean; opened: boolean }
 }
-export interface SoldLead extends LeadBase {
-  status: 'Sold'
-  campaignId: CampaignId
-  buyerId: BuyerId
-  price: number // cents
-  payout: number // cents
+/**
+ * Production data is not clean: Sold leads can lack campaign and buyer (the Leads page shows "—").
+ * So campaign/buyer stay optional on every status.
+ */
+export interface Lead extends LeadBase {
+  status: LeadStatus
+  campaignId?: CampaignId
+  buyerId?: BuyerId
+  price?: number // cents
+  payout?: number // cents
 }
-export interface UnsoldLead extends LeadBase {
-  status: 'Filtered' | 'Rejected' | 'Error'
-  campaignId?: undefined
-  buyerId?: undefined
-  price?: undefined
-  payout?: undefined
-}
-export type Lead = SoldLead | UnsoldLead
 
 export interface Post {
   id: string
@@ -316,7 +313,6 @@ export interface Fixtures {
   integrations: Integration[]
   integrationCalls: IntegrationCall[]
   accessUsers: AccessUser[]
-  accessChanges: AccessChange[]
   securityEvents: SecurityEvent[]
   redirectOpens: RedirectOpen[]
   rejectReasons: RejectReasonRow[]

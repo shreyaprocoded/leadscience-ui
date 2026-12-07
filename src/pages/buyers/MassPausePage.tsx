@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { Button, Card, ConfirmModal, DataTable, EmptyState, PageShell, StatusPill, type Column } from '../../components'
 import { useToast } from '../../app/providers/ToastProvider'
 import { usePauses } from '../../app/providers/PausesProvider'
-import { formatIST, NOW_IST_ISO } from '../../lib/time'
+import { formatLocal, NOW_IST_ISO } from '../../lib/time'
 import type { MassPause } from '../../types'
 import { CreatePauseModal, IST_NOTE, useTargetNames } from './CreatePauseModal'
 
@@ -31,8 +31,8 @@ export function MassPausePage() {
     { id: 'state', header: 'State', cell: (p) => <StatusPill status={p.state} /> },
     { id: 'scope', header: 'Scope', cell: (p) => p.scope },
     { id: 'targets', header: 'Targets', cell: (p) => p.targetIds.map((id) => targetName(p.scope, id)).join(', ') },
-    { id: 'starts', header: 'Starts (IST)', cell: (p) => formatIST(p.startsAt), sortable: true, sortValue: (p) => p.startsAt },
-    { id: 'ends', header: 'Ends (IST)', cell: (p) => formatIST(p.endsAt), sortable: true, sortValue: (p) => p.endsAt },
+    { id: 'starts', header: 'Starts (local time)', cell: (p) => formatLocal(p.startsAt), sortable: true, sortValue: (p) => p.startsAt },
+    { id: 'ends', header: 'Ends (local time)', cell: (p) => formatLocal(p.endsAt), sortable: true, sortValue: (p) => p.endsAt },
     { id: 'reason', header: 'Reason', cell: (p) => p.reason },
     { id: 'by', header: 'Created by', cell: (p) => p.createdBy },
   ]
